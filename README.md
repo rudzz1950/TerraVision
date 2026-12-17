@@ -98,6 +98,15 @@ Verified 77494 Gaussian centers
 Rendered 20 frames
 ```
 
+### Reduce playback noise
+
+```sh
+terravision render runs/road/model runs/road/clean.mp4 --checkpoint runs/road/refined.ply --sample-rate 2 --fps 24 --clean
+```
+
+- `--clean` reduces the opacity of foreground splats contradicted by at least three depth maps, then applies edge-aware filtering and motion-compensated smoothing. Missing depth is ignored. The checkpoint is unchanged. Fine textures can soften.
+- Add `--guided` to blend the registered images along the recorded path using bidirectional optical flow. This hybrid mode can restore visible detail and can also bring back moving objects. Use unmasked footage only. Occlusions and fast turns can still produce ghosting. Exclude guided playback from novel-view evaluations.
+
 ## Background recovery
 
 Supply a Boolean NumPy array shaped `(views, height, width)`. True marks pixels to replace. Use the undistorted dimensions and the view order in `poses.json`. Recovery requires shared camera intrinsics.

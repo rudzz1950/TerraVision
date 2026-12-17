@@ -57,7 +57,17 @@ def parser():
             p.add_argument("--checkpoint", type=Path)
             p.add_argument("--fps", type=positive, default=30)
             p.add_argument("--sample-rate", type=float, default=2)
+            p.add_argument(
+                "--guided",
+                action="store_true",
+                help="Blend tracked source frames into the rendered capture path",
+            )
             p.add_argument("--smooth", action="store_true")
+            p.add_argument(
+                "--clean",
+                action="store_true",
+                help="Suppress depth conflicts and apply edge-aware spatial and temporal filtering",
+            )
     p = commands.add_parser("verify", help="Validate a Gaussian PLY file")
     p.add_argument("checkpoint", type=Path)
     p = commands.add_parser("denoise", help="Clean a multi-view RGB-D sequence")
@@ -127,6 +137,8 @@ def main(argv=None):
                 a.fps,
                 a.sample_rate,
                 a.smooth,
+                a.clean,
+                a.guided,
             )
             print(f"Rendered {count} frames")
         elif a.command == "denoise":

@@ -6,10 +6,12 @@ import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
-from .temporal import combine
+from .temporal import GuidedPair, combine, depth_weights
 
 
-def render_path(model, checkpoint, output, fps=30, sample_rate=3, smooth=False):
+def render_path(
+    model, checkpoint, output, fps=30, sample_rate=3, smooth=False, clean=False, guided=False
+):
     from .cuda_backend import torch
     from .ellipsoids import parameters, render
 
@@ -20,6 +22,8 @@ def render_path(model, checkpoint, output, fps=30, sample_rate=3, smooth=False):
     views = sorted(json.loads((model / "poses.json").read_text())["views"], key=lambda v: v["name"])
     if len(views) < 2:
         raise ValueError("At least two registered views are required")
+    if guided and any("mask" in v for v in views):
+        raise ValueError("Guided playback requires unmasked source frames")
     matrices = np.array([v["world_to_camera"] for v in views])
     intrinsic = np.array([v["K"] for v in views])
     if not np.allclose(intrinsic, intrinsic[0]):
@@ -37,6 +41,12 @@ def render_path(model, checkpoint, output, fps=30, sample_rate=3, smooth=False):
     )
     lens = torch.tensor(intrinsic[0], device="cuda", dtype=torch.float32)
     args = parameters(checkpoint)
+    if clean:
+        params, _, base = args
+        weights = depth_weights(model, views, base.cpu().numpy())
+        print("Depth conflicts:", int((weights < 1).sum()))
+        alpha = params[-1]
+        params[-1] = torch.logit(alpha.sigmoid() * alpha.new_tensor(weights[:, None]), eps=1e-6)
     output.parent.mkdir(exist_ok=True, parents=True)
     writer = cv2.VideoWriter(
         str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w - w % 2, h - h % 2)
@@ -44,14 +54,29 @@ def render_path(model, checkpoint, output, fps=30, sample_rate=3, smooth=False):
     if not writer.isOpened():
         raise IOError(f"Could not open {output}")
     previous = None
+    pair_index = -1
     try:
         with torch.no_grad():
-            for camera in cameras:
+            for camera, time in zip(cameras, times):
                 img = render(*args, camera, lens, h, w)
                 frame = (img * 255).clamp(0, 255).byte().cpu().numpy()[:, :, ::-1].copy()
-                if smooth and previous is not None:
+                if clean:
+                    frame = cv2.bilateralFilter(frame, 7, 28, 2.2)
+                if (smooth or clean) and previous is not None:
                     frame = combine(frame, previous)
                 previous = frame
+                if guided:
+                    index = min(int(time), len(views) - 2)
+                    if index != pair_index:
+                        sources = [
+                            cv2.imread(str(model / "scene/images" / v["name"]))
+                            for v in views[index : index + 2]
+                        ]
+                        if any(s is None or s.shape != frame.shape for s in sources):
+                            raise ValueError("Expected matching registered images")
+                        pair = GuidedPair(*sources)
+                        pair_index = index
+                    frame = pair.blend(frame, float(time - index))
                 writer.write(frame[: h - h % 2, : w - w % 2])
     finally:
         writer.release()
