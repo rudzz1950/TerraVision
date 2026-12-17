@@ -1,4 +1,4 @@
-"""Load a local SegFormer checkpoint and group ADE20K predictions."""
+"""Load a local 2D semantic segmentation checkpoint and group class predictions."""
 
 import torch
 

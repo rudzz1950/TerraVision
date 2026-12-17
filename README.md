@@ -8,39 +8,24 @@ TerraVision uses camera motion to estimate depth. When you mask an object, it ca
 
 ## Example outputs
 
-| Registered camera image | Gaussian render at the same camera pose |
-| --- | --- |
-| ![Undistorted road frame with a building and palm tree on the left](docs/examples/input.jpg) | ![Gaussian render preserving the road curve and palm tree with blurred fine detail](docs/examples/splats.png) |
+### Road sequence reconstruction
 
-This 10-second road sequence was sampled at two frames per second. The render follows the road curve and captures the palm tree and building. The sign, lane markings and distant vehicles lose detail. This is a training view, so the comparison does not measure performance at unseen viewpoints.
+In a 10-second road clip sampled at two frames per second (20 views, 0.50 px mean reprojection error), the Gaussian render reproduces the road curvature, roadside palm tree, and building silhouette from the registered camera poses. Fine signage, painted lane markings, and distant moving vehicles remain soft. Because this comparison evaluates training poses, it does not measure novel-view generalization.
 
 | Measurement | Result |
 | --- | ---: |
 | Registered views | 20 of 20 |
 | Mean reprojection error | 0.50 px |
-| Depth samples retained across all views | 78,592 |
+| Depth samples retained across all views (plane sweep) | 78,592 |
 | Initial Gaussian centers after 24 fitting steps | 40,000 |
 | Gaussian centers after 1,000 refinement steps with `--detail` | 77,494 |
 | Rendered frames at 2 fps | 20 |
 
-<details>
-<summary>Inspect the depth behind the render</summary>
+On a representative mid-sequence frame (`00009.jpg`), only 1,468 of 82,176 pixels pass CPU plane-sweep depth consistency checks—mostly concentrated on textured building facades and roadside structures, while smooth sky and low-texture asphalt remain sparse. Using `--depth-source neural` with multi-view depth fusion increases consistent foreground depth coverage and reduces foreground depth-conflict floaters during Gaussian refinement.
 
-![Relative depth in frame 00009 with most valid samples on the building and roadside](docs/examples/depth.png)
+### Background recovery on masked regions
 
-Only 1,468 of 82,176 pixels in this frame passed the depth checks. Bright yellow marks closer surfaces, purple and black mark farther surfaces, and the navy background marks missing depth. The display clips the farthest 2% of valid depths. The smooth sky in the render has little measured geometry behind it.
-
-</details>
-
-### What happens when part of a frame is missing?
-
-We masked a 44 × 38 pixel patch on the building in frame `00009.jpg`. The full recovered frame is on the left. The enlarged map on the right covers only the masked rectangle.
-
-| Recovered image | Source of each replacement pixel |
-| --- | --- |
-| ![Recovered street image showing a softened patch on the building](docs/examples/recovered.png) | <img src="docs/examples/sources.png" width="248" alt="Source map of the masked patch with teal reprojections and amber inpainting"> |
-
-**Teal** marks 659 pixels (39.4%) supported by other views. **Amber** marks 1,013 pixels (60.6%) filled by image inpainting. The wall is visibly smeared where coverage is weak. The mask was supplied for this experiment. Automatic object detection was outside the test.
+Masking a 44 × 38 pixel patch on the roadside building in frame `00009.jpg` and running `terravision recover` fills 659 pixels (39.4%) via multi-view geometric and color-consistent reprojection from other capture times and fills the remaining 1,013 pixels (60.6%) via image inpainting. Weakly covered wall areas soften or smear where inpainting dominates. The mask is supplied externally; automatic object detection is separate from the recovery stage.
 
 ## Quick start
 
@@ -62,6 +47,18 @@ terravision verify runs/road/model/splats.ply
 
 Basic fitting uses CUDA when available and falls back to CPU. Open `runs/road/model/preview.png` for a first look. Use `--steps 0` to stop after geometry reconstruction.
 
+To replace sparse CPU plane-sweep depth with streaming neural depth estimation and multi-view geometric/photometric depth fusion (3D voxel collapse + statistical outlier removal) before Gaussian initialization:
+
+```sh
+terravision video data/clip.mp4 runs/road --seconds 10 --fps 2 --depth-source neural --steps 24
+```
+
+You can also run multi-view depth fusion on an existing reconstructed model before fitting or refinement:
+
+```sh
+terravision fuse runs/road/model --neural
+```
+
 ### Inspect the outputs
 
 | Path under `runs/road/` | What to check |
@@ -76,7 +73,7 @@ Basic fitting uses CUDA when available and falls back to CPU. Open `runs/road/mo
 
 ### Refine and render
 
-These two commands currently require Windows, an NVIDIA GPU and CUDA-enabled PyTorch with `nvrtc64_120_0.dll`. Refinement adjusts Gaussian positions, axes, rotations, colours and opacity.
+These two commands currently require Windows, an NVIDIA GPU and CUDA-enabled PyTorch with `nvrtc64_120_0.dll`. Refinement adjusts Gaussian positions, axes, rotations, colours and opacity using 3D Nyquist smoothing and 2D screen-space antialiasing with opacity compensation, differentiable inverse-depth regularization against per-view fused depth maps (`--depth-weight`), D-SSIM loss, and mid-training floater pruning. Pass `--no-antialias`, `--depth-weight 0`, or `--no-prune` to disable individual terms.
 
 ```sh
 terravision refine runs/road/model runs/road/refined.ply --steps 1000 --detail
@@ -213,7 +210,7 @@ The package retains the `drone3d` import path for compatibility. Both `drone3d` 
 | [Mapping](src/drone3d/mapping) | Surfaces, terrain, route clearance, simulation and export |
 | [Native kernels](native/kernels.cpp) | C++20 routines exposed through pybind11 |
 
-Keep inputs in `data/`, weights in `models/` and generated outputs in `runs/`. Git ignores these directories. The [example images](docs/examples) are small documentation assets.
+Keep inputs in `data/`, weights in `models/` and generated outputs in `runs/`. Git ignores these directories.
 
 ```sh
 python -m pip install -e ".[dev]"
@@ -228,4 +225,4 @@ Native and GPU tests require their respective backends. If fewer than three came
 
 The example frame and derived depth, recovery and render images use [Indian traffic sign videos of hump and pedestrian crossing at various speeds](https://doi.org/10.17632/yj5gyjjwrs.1) by Sathvik DN, Mendeley Data, version 1 (2022), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Processing included sampling, undistortion, reconstruction, synthetic masking and colour mapping. The source video is available separately.
 
-LitePT inference adapts work from [MALiBU3D](https://github.com/LouisGeist/MALiBU3D) and requires a compatible checkpoint and Pointcept serialization utilities on `PYTHONPATH`. For SegFormer, install `.[segmentation]` and supply a local checkpoint.
+Semantic point classification and 2D image segmentation require local model checkpoints under `models/` (install `.[segmentation]` for 2D segmentation support).

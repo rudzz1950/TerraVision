@@ -14,7 +14,50 @@ def fit(model: Path, steps: int, limit: int):
     print(f"Verified {count} splats from {len(views)} registered views")
 
 
-def reconstruct(source, output, *, video, steps, limit, size, baseline, seconds=10, fps=2):
+def fuse(
+    model: Path,
+    *,
+    use_neural: bool = False,
+    checkpoint: Path | None = None,
+    image_size: int = 308,
+    min_support: int = 1,
+):
+    from .reconstruction.fusion import fuse_multiview_depth
+
+    if use_neural:
+        from .reconstruction.neural_depth import estimate_depths_for_model
+
+        nd = estimate_depths_for_model(model, checkpoint=checkpoint, image_size=image_size)
+        print("Neural depth aligned:", nd["alignment"], flush=True)
+        summary = fuse_multiview_depth(model, min_support=min_support)
+    else:
+        summary = fuse_multiview_depth(
+            model,
+            depth_rel_tol=0.03,
+            min_support=min_support,
+            conf_percentile=0.0,
+            far_percentile=99.0,
+        )
+    print("Multi-view depth fused:", summary, flush=True)
+    return summary
+
+
+def reconstruct(
+    source,
+    output,
+    *,
+    video,
+    steps,
+    limit,
+    size,
+    baseline,
+    seconds=10,
+    fps=2,
+    depth_source="plane_sweep",
+    fuse_depth=False,
+    depth_checkpoint=None,
+    depth_size=308,
+):
     from .reconstruction.photogrammetry import reconstruct as register
     from .reconstruction.video import extract
 
@@ -28,7 +71,16 @@ def reconstruct(source, output, *, video, steps, limit, size, baseline, seconds=
     else:
         frames = source
     model = output / "model"
-    register(frames, model, baseline, size)
+    register(
+        frames,
+        model,
+        baseline,
+        size,
+        depth_source=depth_source,
+        fuse=fuse_depth,
+        depth_checkpoint=depth_checkpoint,
+        depth_size=depth_size,
+    )
     if steps:
         fit(model, steps, limit)
     return model

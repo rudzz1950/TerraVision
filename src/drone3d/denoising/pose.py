@@ -1,4 +1,4 @@
-"""Robust image-to-depth pose fitting for a LingBot sequence."""
+"""Robust image-to-depth pose fitting for an RGB-D sequence."""
 
 from pathlib import Path
 

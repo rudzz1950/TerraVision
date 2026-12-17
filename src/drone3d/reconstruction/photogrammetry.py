@@ -9,7 +9,17 @@ from scipy.spatial.transform import Rotation
 from .. import backend
 
 
-def reconstruct(folder, out, baseline, size):
+def reconstruct(
+    folder,
+    out,
+    baseline,
+    size,
+    *,
+    depth_source="plane_sweep",
+    fuse=False,
+    depth_checkpoint=None,
+    depth_size=308,
+):
     names = sorted(
         f.name for f in folder.iterdir() if f.suffix.lower() in {".jpg", ".jpeg", ".png"}
     )
@@ -70,7 +80,23 @@ def reconstruct(folder, out, baseline, size):
     )
     (out / "poses.json").write_text(json.dumps(info, indent=2))
     print("Registered", len(views), "of", len(names), flush=True)
-    dense(views, np.array([p.xyz for p in m.points3D.values()]), out)
+    if depth_source == "neural":
+        from .fusion import fuse_multiview_depth
+        from .neural_depth import estimate_depths_for_model
+
+        nd = estimate_depths_for_model(out, checkpoint=depth_checkpoint, image_size=depth_size)
+        print("Neural depth aligned:", nd["alignment"], flush=True)
+        summary = fuse_multiview_depth(out)
+        print("Multi-view depth fused:", summary["final_dense_points"], "points", flush=True)
+    else:
+        dense(views, np.array([p.xyz for p in m.points3D.values()]), out)
+        if fuse:
+            from .fusion import fuse_multiview_depth
+
+            summary = fuse_multiview_depth(
+                out, depth_rel_tol=0.03, conf_percentile=0.0, far_percentile=99.0
+            )
+            print("Multi-view depth fused:", summary["final_dense_points"], "points", flush=True)
 
 
 def update_plane(costs, best, depth, plane):

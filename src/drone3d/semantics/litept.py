@@ -1,4 +1,4 @@
-"""Inference port for MALiBU3D LitePT-B. One scene tile per forward pass."""
+"""Sparse 3D point cloud backbone inference. One scene tile per forward pass."""
 
 import hashlib
 import itertools

@@ -1,4 +1,4 @@
-"""Render a registered camera path with optional motion-compensated smoothing."""
+"""Render a registered camera path with 3D/2D antialiasing and optional motion-compensated smoothing."""
 
 import json
 
@@ -10,10 +10,18 @@ from .temporal import GuidedPair, combine, depth_weights
 
 
 def render_path(
-    model, checkpoint, output, fps=30, sample_rate=3, smooth=False, clean=False, guided=False
+    model,
+    checkpoint,
+    output,
+    fps=30,
+    sample_rate=3,
+    smooth=False,
+    clean=False,
+    guided=False,
+    antialias=True,
 ):
     from .cuda_backend import torch
-    from .ellipsoids import parameters, render
+    from .ellipsoids import compute_filter_3d, parameters, render
 
     if output.exists():
         raise FileExistsError(output)
@@ -41,8 +49,9 @@ def render_path(
     )
     lens = torch.tensor(intrinsic[0], device="cuda", dtype=torch.float32)
     args = parameters(checkpoint)
+    params, unit, base = args
+    filter_3d = compute_filter_3d(base, views, [(h, w)] * len(views)) if antialias else None
     if clean:
-        params, _, base = args
         weights = depth_weights(model, views, base.cpu().numpy())
         print("Depth conflicts:", int((weights < 1).sum()))
         alpha = params[-1]
@@ -58,7 +67,7 @@ def render_path(
     try:
         with torch.no_grad():
             for camera, time in zip(cameras, times):
-                img = render(*args, camera, lens, h, w)
+                img = render(*args, camera, lens, h, w, antialias=antialias, filter_3d=filter_3d)
                 frame = (img * 255).clamp(0, 255).byte().cpu().numpy()[:, :, ::-1].copy()
                 if clean:
                     frame = cv2.bilateralFilter(frame, 7, 28, 2.2)

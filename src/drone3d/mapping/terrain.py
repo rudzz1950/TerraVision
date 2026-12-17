@@ -25,7 +25,7 @@ def terrain(h, cell):
 
 
 def classify(lite, s, vis, p, n, q):
-    # SegFormer is a weak cue on aerial farmland, with no crop-specific label.
+    # 2D image segmentation is a weak cue on aerial farmland, with no crop-specific label.
     corroborated = (n >= 2) & (p >= 0.55) & (vis != 0)
     strong = (s >= 0.52) & (lite != 0)
     conflict = strong & corroborated & (lite != vis)
