@@ -20,7 +20,7 @@ This 10-second road sequence was sampled at two frames per second. The render fo
 | Mean reprojection error | 0.50 px |
 | Depth samples retained across all views | 78,592 |
 | Initial Gaussian centers after 24 fitting steps | 40,000 |
-| Gaussian centers after 450 refinement steps | 50,000 |
+| Gaussian centers after 1,000 refinement steps with `--detail` | 77,494 |
 | Rendered frames at 2 fps | 20 |
 
 <details>
@@ -79,10 +79,14 @@ Basic fitting uses CUDA when available and falls back to CPU. Open `runs/road/mo
 These two commands currently require Windows, an NVIDIA GPU and CUDA-enabled PyTorch with `nvrtc64_120_0.dll`. Refinement adjusts Gaussian positions, axes, rotations, colours and opacity.
 
 ```sh
-terravision refine runs/road/model runs/road/refined.ply --steps 450
+terravision refine runs/road/model runs/road/refined.ply --steps 1000 --detail
 terravision verify runs/road/refined.ply
 terravision render runs/road/model runs/road/path.mp4 --checkpoint runs/road/refined.ply --sample-rate 2 --fps 2
 ```
+
+Use `--detail` for equal-sized, unmasked video frames with camera translation and filenames in capture order. It limits oversized splats, triangulates tracked edges and corners, and seeds a distant layer for background appearance. That layer is part of the render checkpoint only. Use the original depth maps and point cloud for geometry. Omit the flag for unordered photos.
+
+Across the 20 training poses, mean frame PSNR against the undistorted images rose from 23.93 dB (450 steps without detail seeding) to 28.13 dB (1,000 steps with detail seeding). Both renders were decoded from MP4 at 2 fps. The comparison includes the extra optimization time. Fine markings and moving objects remain soft.
 
 Match `--sample-rate` to the sampled camera rate. For smoother playback, try `--fps 30 --smooth`. The example uses 2 fps so each rendered frame corresponds to a sampled pose. The CLI reported the following on the example sequence.
 
@@ -90,7 +94,7 @@ Match `--sample-rate` to the sampled camera rate. For smoother playback, try `--
 Registered 20 of 20
 Consistent samples: 78592
 Verified 40000 splats from 20 registered views
-Verified 50000 Gaussian centers
+Verified 77494 Gaussian centers
 Rendered 20 frames
 ```
 

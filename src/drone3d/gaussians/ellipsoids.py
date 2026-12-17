@@ -60,8 +60,13 @@ def render(parameters, unit, base, camera, intr, h, w):
     return pred
 
 
-def parameters(path):
-    data = torch.as_tensor(ply.load(path), device="cuda")
+def parameters(path, views=None):
+    data = ply.load(path)
+    if views is not None:
+        from .detail import seed
+
+        data = seed(path.parent, views, data)
+    data = torch.as_tensor(data, device="cuda")
     base = data[:, :3]
     unit = data[:, 10:13].exp()
     color = torch.logit(0.5 + 0.28209479 * data[:, 6:9], eps=1e-5)
@@ -69,14 +74,14 @@ def parameters(path):
     return [v.contiguous().detach() for v in values], unit, base
 
 
-def refine(model, output, steps=300, additions=10000):
+def refine(model, output, steps=300, additions=10000, detail=False):
     """Fit positions, rotations, axes, appearance and opacity with edge-aware smoothing."""
     if steps < 1 or additions < 0:
         raise ValueError("Invalid optimization settings")
     if output.exists():
         raise FileExistsError(output)
-    params, unit, base = parameters(model / "splats.ply")
     views = json.loads((model / "poses.json").read_text())["views"]
+    params, unit, base = parameters(model / "splats.ply", views if detail else None)
     rng = np.random.default_rng(42)
     generator = torch.Generator(device="cuda").manual_seed(42)
 

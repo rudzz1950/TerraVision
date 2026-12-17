@@ -47,6 +47,12 @@ def parser():
             p.add_argument("--limit", type=positive, default=40000)
         if name in ("refine", "render"):
             p.add_argument("output", type=Path)
+        if name == "refine":
+            p.add_argument(
+                "--detail",
+                action="store_true",
+                help="Track edges across ordered video frames and seed distant appearance",
+            )
         if name == "render":
             p.add_argument("--checkpoint", type=Path)
             p.add_argument("--fps", type=positive, default=30)
@@ -110,7 +116,7 @@ def main(argv=None):
         elif a.command == "refine":
             from .gaussians.ellipsoids import refine
 
-            refine(a.model, a.output, a.steps)
+            refine(a.model, a.output, a.steps, detail=a.detail)
         elif a.command == "render":
             from .gaussians.playback import render_path
 
