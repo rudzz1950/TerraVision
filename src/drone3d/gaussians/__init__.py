@@ -1,0 +1,1 @@
+"""Gaussian fitting and rendering."""

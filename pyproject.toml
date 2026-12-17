@@ -4,21 +4,34 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drone3d"
-version = "0.2.0"
-description = "Drone3D multi-view 3D reconstruction, semantic traversability mapping, and MuJoCo rover validation"
+version = "0.3.0"
+description = "Multi-view reconstruction, Gaussian splatting and terrain analysis"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "numpy>=1.26",
-    "scipy>=1.13",
-    "opencv-python>=4.10",
-    "trimesh>=4.5",
-    "torch>=2.4",
+  "numpy>=1.26",
+  "scipy>=1.13",
+  "opencv-python>=4.10",
+  "trimesh>=4.5",
+  "pycolmap>=4.0",
+  "torch>=2.4",
 ]
 
+[project.optional-dependencies]
+mapping = ["mujoco>=3.3", "usd-core>=25"]
+segmentation = ["transformers>=4.45", "safetensors", "pillow"]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+drone3d = "drone3d.cli:main"
+
 [tool.setuptools.packages.find]
-include = ["bengaluru*", "fusion*", "adaptation*", "semantics*", "denoising*", "motorcycle*", "six_view*", "street_data*"]
+where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-python_files = ["test_*.py"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

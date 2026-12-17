@@ -15,9 +15,9 @@ data/
 runs/
 models/
 vendor/
-Taj/
+outputs/
 
-# Large binary media / 3D / telemetry / logs in repo root
+# Large binary media / 3D / telemetry / logs
 *.log
 *.ply
 *.glb

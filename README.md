@@ -1,70 +1,82 @@
 # Drone3D
 
-Drone3D reconstructs camera poses, point clouds and Gaussian splats from overlapping video frames or survey photographs. The Bengaluru experiments add semantic mapping, scene completion and simulated rover navigation.
+Drone3D reconstructs a scene from overlapping photos or a moving camera. It estimates camera poses, checks depth across views, and fits 3D Gaussian splats. You can also recover masked backgrounds, clean RGB-D sequences, and analyse terrain.
 
-The earlier building detection project is preserved on [legacy/pre-drone3d-afca290](https://github.com/rudzz1950/Remote_sensing-Urban-Planning-and-disaster-management/tree/legacy/pre-drone3d-afca290).
+## Install
 
-## Start with a short video
+Use Python 3.10 or newer in a virtual environment. Run these commands from the repository root.
 
-Use Python 3.10 from this repository root. Install a CUDA build of PyTorch for GPU training. Supply a short continuous fixed-lens clip with parallax. Use a fresh output folder.
+```sh
+python -m pip install -e ".[dev]"
+python -m drone3d --help
+```
 
-    python -m pip install -r requirements.txt
-    python video_pipeline.py my_video.mp4 runs/first --seconds 10 --fps 2 --steps 160
-    python -m unittest discover -s tests -v
+The editable install also provides the `drone3d` command. Basic fitting uses PyTorch on CUDA when available and falls back to CPU. For USD export and MuJoCo simulation install `.[mapping]`. For SegFormer install `.[segmentation]` and supply a local checkpoint.
 
-The video command extracts keyframes, estimates camera poses with COLMAP, checks depth across views, trains the lightweight Gaussian fitter and validates the exported PLY. Look in runs/first/model for poses.json, dense.ply, splats.ply and view previews. No weights or external datasets are needed for this path. Video coordinates are relative. Dynamic objects can leave artifacts.
+## Reconstruct a scene
 
-## Project layout
+Use a fixed lens, overlapping views and some sideways camera movement. Give each reconstruction a fresh output directory. For photos, use zero-padded filenames in capture order.
 
-- [six_view](six_view/) contains the six-direction reconstruction and static recovery stages.
-- [street_data](street_data/) contains Indian street data processing and map utilities.
-- [motorcycle](motorcycle/) contains the separate 45-view Bengaluru experiment with clip-specific masks and a Windows CUDA renderer. Run its modules from the root, for example python -m motorcycle.street15_scene.
-- [bengaluru](bengaluru/) contains classification, ground grids, clearance checks and navigation simulation.
-- [pipeline.py](pipeline.py) orchestrates the six-view experiment. Run python pipeline.py --dry-run --refine to see the stages.
-- [TASKS.md](TASKS.md) records validation limits and remaining work.
+```sh
+drone3d video data/clip.mp4 runs/example --seconds 10 --fps 2 --steps 160
+drone3d verify runs/example/model/splats.ply
+```
 
-The research pipelines require external data and optional dependencies. The six-view experiment requires the original Panoramax images and a prepared ride360 reconstruction. See [experiment notes](SIX_REFINED.md). Model weights, installed dependencies and run outputs are excluded from Git. A skipped integration test means the corresponding dataset is unavailable. Inferred surfaces cannot establish route clearance or physical scale.
+The video command samples frames into `frames/`. Inside `model/`, inspect `poses.json` for registered views and reprojection error, `scene/images/` for undistorted frames, `depth/` for depth maps, and `sparse.ply` and `dense.ply` for geometry. Registration stops if fewer than three cameras register. If this happens, try a longer sequence with more overlap.
 
-## RGB survey
+For a photo survey, the following example uses a measured 12.5 metre distance between two camera centres. Omit the baseline if unknown. Distances then use relative units. The estimated up direction assumes a downward-looking camera.
 
-Use overlapping downward-looking images from one fixed lens.
+```sh
+drone3d photos data/photos runs/survey --baseline 0001.jpg 0010.jpg 12.5 --steps 0
+drone3d fit runs/survey/model --steps 200
+drone3d surface runs/survey/model
+```
 
-## Run
+### Recover hidden backgrounds
 
-Place original JPEG or PNG photos in data/images. Use a fresh output directory for each reconstruction.
+Supply a Boolean NumPy mask stack of shape `(views, height, width)` in the order listed in `poses.json`, using the undistorted image dimensions. True marks pixels to replace. Optional class IDs in `--labels` use the same shape. This step requires shared camera intrinsics.
 
-    python main.py all --out runs/field01
+```sh
+drone3d recover runs/example/model data/masks.npy runs/recovered
+```
 
-To establish scale supply the actual 3D distance between two camera centers in metres, using registered filenames. Example only:
+The recovery step looks for agreement between two other capture times before copying static detail. It inpaints remaining holes in image space. Each PNG has a matching NPZ containing depth, donor indices and a source map. Source values are 0 for unknown, 1 for observed, 2 for reprojected and 3 for inpainted. Inpainting supplies no measured depth. Recovery writes a separate image set and leaves the original splats unchanged.
 
-    python main.py all --baseline A.JPG B.JPG 12.5 --out runs/scaled
+### Refine and render on CUDA
 
-Without a baseline, coordinates are relative. Ignore viewer default units. Up is estimated from camera directions, XY orientation is arbitrary and zero height is local. Validate scale, tilt and height against independent measurements before use. No GPS alignment. Avoid moving foliage and use several overlapping angles. Exhaustive matching and in-memory fusion are intended for small surveys. Start with 10-30 images and --size 640.
+The optional differentiable renderer currently requires Windows, an NVIDIA GPU and a CUDA-enabled PyTorch build with the CUDA 12 NVRTC DLL. Refinement optimizes Gaussian positions, rotations, scales, colours and opacity. Match the render sample rate to the sampled video frame rate.
 
-## Separate stages and synthetic smoke test
+```sh
+drone3d refine runs/example/model runs/example/refined.ply --steps 300
+drone3d render runs/example/model runs/example/path.mp4 --checkpoint runs/example/refined.ply --sample-rate 2 --fps 30 --smooth
+```
 
-    python demo.py
-    python main.py reconstruct --images data/demo --out runs/test --baseline 0.png 2.png 2
-    python main.py splat --out runs/test --steps 18
-    python main.py geometry --out runs/test
+## Additional workflows
 
-Reconstruct refuses existing directories. Splat and geometry overwrite their own outputs. All builds geometry before splats so geometry survives a training failure.
+- `drone3d denoise data/sequence.npz runs/clean --masks data/valid.npy` filters an RGB-D sequence. Supply normalized NCHW images, NHW1 depth, NHW depth_conf, extrinsic, intrinsic and paths arrays. Here True means **valid**.
+- `drone3d map runs/stage --from labels --to clearance --dry-run` lists the selected mapping stages. Remove the dry-run flag to run them. The full order is labels, classify, terrain, clearance, simulate, export.
 
-* scene/images and scene/sparse contain undistorted COLMAP inputs. poses.json uses OpenCV pixel centers and world-to-camera matrices. depth/*.npy holds optical-axis depth, zero for rejected pixels. CPU plane sweep uses nearby views and cross-checks depth. sparse.ply and dense.ply are colored clouds.
-* splats.ply contains fixed-center degree-zero isotropic Gaussians with fitted color, opacity and radius. Use a Gaussian PLY viewer. preview.png shows a training view using approximate depth-weighted blending. Standard alpha-compositing viewers can look different. No densification or held-out evaluation.
-* surface.npz stores median surface height per cell, NaN for gaps. Index [row,column] maps to origin + cell * [column+.5,row+.5]. overhead.png is a top-down preview with transparent gaps. Adjust --cell in scene units. surface.glb is a colored 2.5D mesh, with one height per cell and steep edges filtered. It cannot represent overhangs, hidden ground or full vertical walls.
-* Open scene.usda with surface.usdc beside it. The text scene references the binary mesh. Neither splats nor physics colliders are embedded. This is a visual reconstruction, not a validated navigation or collision map.
+Mapping requires a separate prepared six-face dataset in front, right, back, left, up, down order, grouped by face. Supply registered images and poses, `dense.ply`, `classes.npz`, `registration.npz` and `local_labels/annotations.json` with normalized polygons, face, frame, label and fold. A single-camera reconstruction alone lacks these inputs. Validate scale and registration independently before interpreting route clearance. Simulation is experimental.
 
-The bundled runs/demo uses nine artificial views of two textured planes. The 2 m camera baseline fixes horizontal scale. Parallel cameras leave focal length and vertical scale ambiguous. A nominal focal length of 768 pixels would imply a 1.69 m step, versus about 1.59 m recovered. This is a functional test only.
+## Repository layout
 
-## LingBot denoising
+The package lives in `src/drone3d/`. The CLI parses commands in `cli.py` and coordinates reconstruction and fitting through `pipeline.py`.
 
-See [denoising instructions](denoising/README.md) for the Taj benchmark, other masked sequences and rendering.
+| Package | Responsibility |
+| --- | --- |
+| reconstruction | Frame extraction, panorama projection, camera registration and depth |
+| multiview | Tracking, bundle adjustment, reprojection and background recovery |
+| denoising | Pose checks, geometry filtering and Gaussian cleanup |
+| gaussians | Fitting, PLY validation, CUDA refinement and video rendering |
+| semantics | Segmentation and point classification |
+| mapping | Terrain, traversability, route clearance, simulation and export |
 
-## RGB-only LitePT-B
+Keep local inputs in `data/`, checkpoints in `models/` and generated results in `runs/`. These directories are ignored by Git. Tests live in `tests/` and require no saved reconstruction.
 
-See [semantic mapping](semantics/README.md) for the two-scene evaluation and [local atlas](runs/semantics/Explore.html).
+```sh
+python -m pytest -q
+ruff check src tests
+ruff format --check src tests
+```
 
-## Semantic fusion and MuJoCo trials
-
-See [the experiment](fusion/README.md), [dashboard](runs/fusion/Explore.html) and [checklist](TASKS.md).
+LitePT inference adapts work from [MALiBU3D](https://github.com/LouisGeist/MALiBU3D). It requires a compatible checkpoint and the Pointcept serialization utilities on PYTHONPATH. Video validation used footage from [Sathvik DN, Indian traffic sign videos](https://data.mendeley.com/datasets/yj5gyjjwrs/1) (2022, CC BY 4.0). No footage is distributed here.
