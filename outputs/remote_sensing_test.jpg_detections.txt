@@ -1,4 +1,0 @@
-Detection Results:
-====================
-
-No objects detected.

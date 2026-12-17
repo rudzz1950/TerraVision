@@ -1,0 +1,49 @@
+# Dependencies & caches
+.deps/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Datasets, model weights & generated run artifacts
+data/
+runs/
+models/
+vendor/
+Taj/
+
+# Large binary media / 3D / telemetry / logs in repo root
+*.log
+*.ply
+*.glb
+*.gltf
+*.usdc
+*.usd
+*.npy
+*.npz
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.mp4
+*.hevc
+*.tif
+*.tiff
+*.tar
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.db
+*.bin
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

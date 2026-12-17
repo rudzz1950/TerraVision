@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+*.py text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.cjs text eol=lf
+*.sh text eol=lf
+
+*.ply binary
+*.glb binary
+*.usdc binary
+*.npz binary
+*.npy binary
+*.png binary
+*.jpg binary
+*.mp4 binary

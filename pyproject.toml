@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drone3d"
+version = "0.2.0"
+description = "Drone3D multi-view 3D reconstruction, semantic traversability mapping, and MuJoCo rover validation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "opencv-python>=4.10",
+    "trimesh>=4.5",
+    "torch>=2.4",
+]
+
+[tool.setuptools.packages.find]
+include = ["bengaluru*", "fusion*", "adaptation*", "semantics*", "denoising*", "motorcycle*", "six_view*", "street_data*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

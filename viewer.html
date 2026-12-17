@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><title>Drone3D | Vineyard</title>
+<style>
+body{margin:3vh 5vw;background:#101919;color:#eff6ed;font:15px system-ui}h1{font-size:26px;letter-spacing:-1px}small,a{color:#9db9ab}button{cursor:pointer;background:#223532;border:none;padding:11px 17px;border-radius:20px;color:white;margin:0 5px 10px 0}button.active{background:#c5ec84;color:#15251a}canvas,img{background:#0b1112;width:100%;height:66vh;object-fit:contain;touch-action:none;cursor:grab}p{color:#afc3bb}
+</style>
+<small>DRONE3D &nbsp; / &nbsp; FIELD STUDY 01</small>
+<h1>Vineyard &nbsp; &middot; &nbsp; 24 December 2024</h1>
+<button onclick="selectMode(0)">Overhead</button><button onclick="selectMode(1)">3D points</button><button onclick="selectMode(2)">Gaussian splats</button><button onclick="resetView()">Reset</button>
+<img id="mapImage" hidden src="data:image/png;base64,@MAP"><canvas width="1100" height="650" id="view"></canvas>
+<p id="hint"></p>
+<small>Derived from <a href="https://huggingface.co/datasets/AIDroneMap/aidm-vineyard-small">AIDroneMap, provided by ITALDRONI</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> &middot; RGB reconstruction, local coordinates</small>
+<script>
+const unpack=s=>new Float32Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const sets=[null,unpack('@CLOUD'),unpack('@SPLATS')],ctx=view.getContext('2d'),W=view.width,H=view.height;
+let mode=1,a=.65,b=.85,zoom=1,scheduled=false;
+function selectMode(i){
+ mode=i;mapImage.hidden=!!i;view.hidden=!i;
+ document.querySelectorAll('button').forEach((el,k)=>el.classList.toggle('active',k===i));
+ hint.textContent=i?'Drag to rotate / Scroll to zoom. '+(i===1?'Sampled dense cloud.':'Orthographic Gaussian projection with opacity blending.'):'Median surface color per grid cell. Dark gaps have no samples.';
+ redraw()
+}
+function resetView(){a=.65;b=.85;zoom=1;redraw()}
+view.onpointerdown=e=>view.setPointerCapture(e.pointerId);
+view.onpointermove=e=>{if(e.buttons){a+=e.movementX*.008;b=Math.max(0,Math.min(1.56,b+e.movementY*.008));redraw()}};
+view.onwheel=e=>{e.preventDefault();zoom=Math.min(6,Math.max(.3,zoom*Math.exp(-e.deltaY*.001)));redraw()};
+function redraw(){if(!scheduled){scheduled=true;requestAnimationFrame(draw)}}
+function draw(){
+ scheduled=false;if(!mode)return;
+ let data=sets[mode],n=data.length/8,scale=zoom*810,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+ let X=new Float32Array(n),Y=X.slice(),Z=X.slice(),ids=[];
+ let frame=ctx.createImageData(W,H),p=frame.data;
+ for(let i=0;i<n;i++){
+ let j=i*8,x=data[j],y=data[j+1],z=data[j+2],t=x*sa+y*ca;
+ X[i]=W/2+scale*(x*ca-y*sa);Y[i]=H/2-scale*(t*cb+z*sb);Z[i]=z*cb-t*sb;
+ if(X[i]>-25&&Y[i]>-25&&X[i]<W+25&&Y[i]<H+25)ids.push(i)
+ }
+ ids.sort((i,j)=>Z[i]-Z[j]);
+ for(let i of ids){
+ let j=i*8,x=X[i],y=Y[i],s=Math.max(.6,Math.min(10,data[j+6]*scale)),r=mode===1?Math.ceil(zoom):Math.ceil(2.6*s);
+ for(let v=Math.max(0,Math.floor(y)-r);v<=Math.min(H-1,Math.floor(y)+r);v++)
+ for(let u=Math.max(0,Math.floor(x)-r);u<=Math.min(W-1,Math.floor(x)+r);u++){
+ let k=4*(v*W+u),alpha=mode===1?1:data[j+7]*Math.exp(-((u-x)**2+(v-y)**2)/(2*s*s));
+ for(let c=0;c<3;c++)p[k+c]+=alpha*(data[j+3+c]-p[k+c]);p[k+3]=255;
+ }
+ }
+ ctx.putImageData(frame,0,0)
+}
+selectMode(1)
+</script>
