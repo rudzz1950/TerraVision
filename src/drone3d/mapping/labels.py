@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Project supplied polygon labels to static points and separate spatial folds."""
 
 from __future__ import annotations

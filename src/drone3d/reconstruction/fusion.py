@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Multi-view geometric-photometric depth fusion and 3D voxel collapse before Gaussian init."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
 
 extern "C" __global__ void draw(int w,int h,int back,int *offset,int *ids,
  const float *p,float *image,const float *grad,float *dp){

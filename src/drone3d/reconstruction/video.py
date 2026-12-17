@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Create a self-contained reconstruction from one continuous, fixed-lens clip."""
 
 import cv2

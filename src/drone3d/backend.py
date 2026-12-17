@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Optional acceleration for editable installs."""
 
 import os

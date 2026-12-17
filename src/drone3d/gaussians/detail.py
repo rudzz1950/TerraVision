@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Appearance seeds for perspective sequences with sparse depth coverage."""
 
 import cv2

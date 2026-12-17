@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Tests for 3D/2D antialiasing, differentiable CUDA RGB-D, neural depth alignment, and depth fusion."""
 
 import json

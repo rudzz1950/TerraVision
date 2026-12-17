@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """TerraVision command line. Imports of GPU and simulation libraries stay local to each operation."""
 
 import argparse

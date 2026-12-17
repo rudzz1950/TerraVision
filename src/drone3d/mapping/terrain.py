@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 import cv2
 import numpy as np
 from scipy.ndimage import distance_transform_edt, maximum_filter, minimum_filter

@@ -4,7 +4,7 @@
 
 TerraVision uses camera motion to estimate depth. When you mask an object, it can also look for the background in other views and record which pixels it recovered. Python coordinates the pipeline, with optional C++20 and CUDA acceleration.
 
-[Example outputs](#example-outputs) · [Quick start](#quick-start) · [Background recovery](#background-recovery) · [Terrain and mapping](#terrain-and-mapping) · [Native acceleration](#native-acceleration) · [Development](#development)
+[Example outputs](#example-outputs) · [Quick start](#quick-start) · [Background recovery](#background-recovery) · [Terrain and mapping](#terrain-and-mapping) · [Native acceleration](#native-acceleration) · [Development](#development) · [License](#license)
 
 ## Example outputs
 
@@ -226,3 +226,9 @@ Native and GPU tests require their respective backends. If fewer than three came
 The example frame and derived depth, recovery and render images use [Indian traffic sign videos of hump and pedestrian crossing at various speeds](https://doi.org/10.17632/yj5gyjjwrs.1) by Sathvik DN, Mendeley Data, version 1 (2022), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Processing included sampling, undistortion, reconstruction, synthetic masking and colour mapping. The source video is available separately.
 
 Semantic point classification and 2D image segmentation require local model checkpoints under `models/` (install `.[segmentation]` for 2D segmentation support).
+
+## License
+
+Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+
+This software is proprietary. No permission is granted to copy, modify, distribute, or use this codebase—commercially or non-commercially—without prior written authorization from the copyright holder. See [LICENSE](LICENSE) for full terms.

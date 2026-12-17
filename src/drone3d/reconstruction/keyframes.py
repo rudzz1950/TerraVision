@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Select RGB keyframes by distance along a time-synchronised GPS track."""
 
 import numpy as np

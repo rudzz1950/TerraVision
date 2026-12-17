@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Closed-loop MuJoCo rover navigation trials on the reconstructed street.
 
 Builds a MuJoCo heightfield physics world directly from the reconstructed street road surface

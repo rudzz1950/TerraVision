@@ -1,0 +1,37 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+
+This software and its associated documentation, source code, shaders, CUDA
+kernels, C++ extensions, scripts, and build files (collectively, the
+"Software") are the confidential and proprietary property of Anirudh Bharadwaj
+(the "Copyright Holder").
+
+1. NO LICENSE GRANTED
+No license or right—express, implied, by estoppel, or otherwise—is granted to
+copy, reproduce, modify, merge, publish, distribute, sublicense, sell, rent,
+lease, reverse-engineer, publicly display, or create derivative works of the
+Software, in whole or in part, for commercial or non-commercial use, without
+the prior express written permission of the Copyright Holder.
+
+2. AUTHORIZED ACCESS
+Access to this repository, whether public or private, does not grant any right
+to use, copy, or redistribute the Software. Any permitted evaluation,
+contribution, or commercial deployment requires a separate written license
+agreement executed by the Copyright Holder.
+
+3. RESERVATION OF RIGHTS
+All right, title, and interest in and to the Software, including all patents,
+copyrights, trade secrets, trademarks, and other intellectual property rights,
+remain exclusively with the Copyright Holder.
+
+4. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE.
+
+5. LICENSING INQUIRIES
+For commercial licensing or written permission inquiries, contact the Copyright
+Holder directly.

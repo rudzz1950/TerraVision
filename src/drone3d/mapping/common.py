@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Shared utilities, coordinate frames, and constants for six-view mapping stages."""
 
 from __future__ import annotations

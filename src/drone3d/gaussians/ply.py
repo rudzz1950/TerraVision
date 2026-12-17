@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """The 17-float Gaussian PLY schema used by both fitting backends."""
 
 import numpy as np

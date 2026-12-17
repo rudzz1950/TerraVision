@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Improved road and obstacle classification fusing 2D semantics, 3D geometry, and local adaptation.
 
 Combines:

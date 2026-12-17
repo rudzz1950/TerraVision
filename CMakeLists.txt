@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 cmake_minimum_required(VERSION 3.20)
 project(drone3d_native LANGUAGES CXX)
 find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)

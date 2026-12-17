@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Execute only the selected mapping stages. Simulation is opt-in."""
 
 from importlib import import_module

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Robust image-to-depth pose fitting for an RGB-D sequence."""
 
 from pathlib import Path

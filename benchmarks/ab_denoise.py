@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """A/B benchmark: Baseline (plane-sweep + standard 3DGS) vs Neural Depth + Multi-view Depth Fusion + Depth-Reg Antialiased 3DGS."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Sparse 3D point cloud backbone inference. One scene tile per forward pass."""
 
 import hashlib

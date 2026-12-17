@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Validate real-world metric scale and GPS/OSM alignment for six-view stages.
 
 Cross-checks reconstructed camera trajectories and 3D street geometry against:

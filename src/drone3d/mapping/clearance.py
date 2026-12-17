@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Rover route planning and full 3D swept-volume route clearance validation.
 
 Plans a minimum-cost path through the street corridor on the footprint-inflated

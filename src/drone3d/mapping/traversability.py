@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Continuous traversability mapping for six-view reconstructions.
 
 Produces a 20 cm street-aligned Z-up traversability map that combines:

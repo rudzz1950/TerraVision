@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+// SPDX-License-Identifier: LicenseRef-Proprietary
+
 #include <pybind11/numpy.h>
 #include <cmath>
 #include <limits>

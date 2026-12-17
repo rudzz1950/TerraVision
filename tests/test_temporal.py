@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 import numpy as np
 
 from drone3d.gaussians.temporal import GuidedPair, depth_weights

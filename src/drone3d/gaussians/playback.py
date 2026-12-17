@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Render a registered camera path with 3D/2D antialiasing and optional motion-compensated smoothing."""
 
 import json

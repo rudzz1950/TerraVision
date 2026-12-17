@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """CUDA front-to-back alpha compositor (RGB and RGB-D) for the local Windows torch build."""
 
 import ctypes as ct

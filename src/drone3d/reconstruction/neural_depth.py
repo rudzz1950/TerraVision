@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Anirudh Bharadwaj. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-Proprietary
+
 """Streaming neural depth/pose estimation and scale alignment for TerraVision models."""
 
 from __future__ import annotations
