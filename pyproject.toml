@@ -24,7 +24,11 @@ native = ["pybind11>=2.13", "cmake>=3.20", "ninja"]
 denoise = ["open3d>=0.18"]
 dev = ["pytest>=8", "ruff>=0.9"]
 
+[project.urls]
+Repository = "https://github.com/rudzz1950/TerraVision"
+
 [project.scripts]
+terravision = "drone3d.cli:main"
 drone3d = "drone3d.cli:main"
 
 [tool.setuptools.packages.find]

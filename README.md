@@ -1,25 +1,27 @@
-# Drone3D
+# TerraVision
 
-Drone3D reconstructs a scene from overlapping photos or a moving camera. It estimates camera poses, checks depth across views, and fits 3D Gaussian splats. You can also recover masked backgrounds, clean RGB-D sequences, and analyse terrain.
+TerraVision reconstructs a scene from overlapping photos or a moving camera. It estimates camera poses, checks depth across views, and fits 3D Gaussian splats. You can also recover masked backgrounds, clean RGB-D sequences, and analyse terrain.
 
 ## Install
 
-Use Python 3.10 or newer in a virtual environment. Run these commands from the repository root.
+Use Python 3.10 or newer in a virtual environment. For a new checkout, run the following commands.
 
 ```sh
+git clone https://github.com/rudzz1950/TerraVision.git
+cd TerraVision
 python -m pip install -e ".[dev]"
-python -m drone3d --help
+terravision --help
 ```
 
-The editable install also provides the `drone3d` command. Basic fitting uses PyTorch on CUDA when available and falls back to CPU. For USD export and MuJoCo simulation install `.[mapping]`. For SegFormer install `.[segmentation]` and supply a local checkpoint.
+Use `terravision` after installation. Existing scripts can still use `drone3d` and `python -m drone3d`. Basic fitting uses PyTorch on CUDA when available and falls back to CPU. For USD export and MuJoCo simulation install `.[mapping]`. For SegFormer install `.[segmentation]` and supply a local checkpoint.
 
 ## Reconstruct a scene
 
 Use a fixed lens, overlapping views and some sideways camera movement. Give each reconstruction a fresh output directory. For photos, use zero-padded filenames in capture order.
 
 ```sh
-drone3d video data/clip.mp4 runs/example --seconds 10 --fps 2 --steps 160
-drone3d verify runs/example/model/splats.ply
+terravision video data/clip.mp4 runs/example --seconds 10 --fps 2 --steps 160
+terravision verify runs/example/model/splats.ply
 ```
 
 The video command samples frames into `frames/`. Inside `model/`, inspect `poses.json` for registered views and reprojection error, `scene/images/` for undistorted frames, `depth/` for depth maps, and `sparse.ply` and `dense.ply` for geometry. Registration stops if fewer than three cameras register. If this happens, try a longer sequence with more overlap.
@@ -27,9 +29,9 @@ The video command samples frames into `frames/`. Inside `model/`, inspect `poses
 For a photo survey, the following example uses a measured 12.5 metre distance between two camera centres. Omit the baseline if unknown. Distances then use relative units. The estimated up direction assumes a downward-looking camera.
 
 ```sh
-drone3d photos data/photos runs/survey --baseline 0001.jpg 0010.jpg 12.5 --steps 0
-drone3d fit runs/survey/model --steps 200
-drone3d surface runs/survey/model
+terravision photos data/photos runs/survey --baseline 0001.jpg 0010.jpg 12.5 --steps 0
+terravision fit runs/survey/model --steps 200
+terravision surface runs/survey/model
 ```
 
 ### Recover hidden backgrounds
@@ -37,7 +39,7 @@ drone3d surface runs/survey/model
 Supply a Boolean NumPy mask stack of shape `(views, height, width)` in the order listed in `poses.json`, using the undistorted image dimensions. True marks pixels to replace. Optional class IDs in `--labels` use the same shape. This step requires shared camera intrinsics.
 
 ```sh
-drone3d recover runs/example/model data/masks.npy runs/recovered
+terravision recover runs/example/model data/masks.npy runs/recovered
 ```
 
 The recovery step looks for agreement between two other capture times before copying static detail. It inpaints remaining holes in image space. Each PNG has a matching NPZ containing depth, donor indices and a source map. Source values are 0 for unknown, 1 for observed, 2 for reprojected and 3 for inpainted. Inpainting supplies no measured depth. Recovery writes a separate image set and leaves the original splats unchanged.
@@ -47,14 +49,14 @@ The recovery step looks for agreement between two other capture times before cop
 The optional differentiable renderer currently requires Windows, an NVIDIA GPU and a CUDA-enabled PyTorch build with the CUDA 12 NVRTC DLL. Refinement optimizes Gaussian positions, rotations, scales, colours and opacity. Match the render sample rate to the sampled video frame rate.
 
 ```sh
-drone3d refine runs/example/model runs/example/refined.ply --steps 300
-drone3d render runs/example/model runs/example/path.mp4 --checkpoint runs/example/refined.ply --sample-rate 2 --fps 30 --smooth
+terravision refine runs/example/model runs/example/refined.ply --steps 300
+terravision render runs/example/model runs/example/path.mp4 --checkpoint runs/example/refined.ply --sample-rate 2 --fps 30 --smooth
 ```
 
 ## Additional workflows
 
-- `drone3d denoise data/sequence.npz runs/clean --masks data/valid.npy` filters an RGB-D sequence. Supply normalized NCHW images, NHW1 depth, NHW depth_conf, extrinsic, intrinsic and paths arrays. Here True means **valid**.
-- `drone3d map runs/stage --from labels --to clearance --dry-run` lists the selected mapping stages. Remove the dry-run flag to run them. The full order is labels, classify, terrain, clearance, simulate, export.
+- `terravision denoise data/sequence.npz runs/clean --masks data/valid.npy` filters an RGB-D sequence. Supply normalized NCHW images, NHW1 depth, NHW depth_conf, extrinsic, intrinsic and paths arrays. Here True means **valid**.
+- `terravision map runs/stage --from labels --to clearance --dry-run` lists the selected mapping stages. Remove the dry-run flag to run them. The full order is labels, classify, terrain, clearance, simulate, export.
 
 Mapping requires a separate prepared six-face dataset in front, right, back, left, up, down order, grouped by face. Supply registered images and poses, `dense.ply`, `classes.npz`, `registration.npz` and `local_labels/annotations.json` with normalized polygons, face, frame, label and fold. A single-camera reconstruction alone lacks these inputs. Validate scale and registration independently before interpreting route clearance. Simulation is experimental.
 

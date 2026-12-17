@@ -1,4 +1,4 @@
-"""Drone3D command line. Imports of GPU and simulation libraries stay local to each operation."""
+"""TerraVision command line. Imports of GPU and simulation libraries stay local to each operation."""
 
 import argparse
 from pathlib import Path
@@ -13,7 +13,7 @@ def positive(value):
 
 def parser():
     app = argparse.ArgumentParser(
-        prog="drone3d", description="Reconstruct and inspect a 3D survey."
+        prog="terravision", description="TerraVision | Reconstruct and inspect a 3D survey."
     )
     commands = app.add_subparsers(dest="command", required=True)
     for name, help_text in [

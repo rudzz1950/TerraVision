@@ -101,7 +101,7 @@ def _export_surface_mesh_and_usd(stage_dir: Path) -> dict[str, Any]:
     mesh = trimesh.Trimesh(vertices=verts, faces=faces, vertex_colors=v_rgba, process=False)
     mesh.export(str(stage_dir / "surface.glb"))
 
-    # Export metric Z-up USD (surface.usdc + scene.usda) using Drone3D's usd_export helper
+    # Export metric Z-up USD (surface.usdc + scene.usda) using TerraVision's usd_export helper
     from pxr import Usd, UsdGeom, Vt
 
     def _new_stage(name: str) -> Any:
