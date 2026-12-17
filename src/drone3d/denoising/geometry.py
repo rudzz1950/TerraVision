@@ -1,6 +1,8 @@
 import numpy as np
 from scipy.spatial import cKDTree
 
+from .. import backend
+
 
 def project(points, pose, K):
     q = (points @ pose[:, :3].T + pose[:, 3]) @ K.T
@@ -40,14 +42,17 @@ def candidates(im, D, C, E, K, masks, usable):
 def filter_views(batch, percentile=10, rel=0.03, px=3.0, support=1):
     i, a, c, err, cycle = batch
     threshold = max(1.05, np.percentile(c, percentile))
-    good = (err <= rel) & (cycle <= px)
-    keep = (c >= threshold) & (good.sum(1) >= support)
+    if backend.cpu is None:
+        votes = ((err <= rel) & (cycle <= px)).sum(1)
+    else:
+        votes = backend.cpu.support(err, cycle, rel, px)
+    keep = (c >= threshold) & (votes >= support)
     return keep, dict(
         camera=i,
         threshold=float(threshold),
         input=len(a),
         retained=int(keep.sum()),
-        two_other_views=int((keep & (good.sum(1) >= 2)).sum()),
+        two_other_views=int((keep & (votes >= 2)).sum()),
     )
 
 

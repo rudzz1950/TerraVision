@@ -5,46 +5,11 @@ from pathlib import Path
 
 import torch
 
+from .. import backend
+
 P = ct.c_void_p
 Int32 = ct.c_int
-code = rb"""
-extern "C" __global__ void draw(int w,int h,int back,int *offset,int *ids,
- const float *p,float *image,const float *grad,float *dp){
- int x=blockIdx.x*8+threadIdx.x, y=blockIdx.y*8+threadIdx.y;
- if(x>=w||y>=h)return;
- int tile=blockIdx.y*gridDim.x+blockIdx.x, k=(y*w+x)*3;
- float T=1, c[3]={0,0,0};
- for(int j=offset[tile];j<offset[tile+1]&&T>.001f;j++){
-    int id=ids[j]*9;
-    const float *s=p+id;
-    float u=x-s[0],v=y-s[1],f=s[2]*u+s[3]*v,g=s[3]*u+s[4]*v;
-    float e=-.5f*(u*f+v*g);
-    if(e<-5.f)continue;
-    float a=s[5]*__expf(e);
-    if(a<.002f)continue;
-    float da=0;
-    for(int left=0;left<3;left++){
-        c[left]+=T*a*s[6+left];
-        if(back){
-            float d=grad[k+left];
-            atomicAdd(dp+id+6+left,d*T*a);
-            da+=d*(T*s[6+left]-(image[k+left]-c[left])/(1-a));
-        }
-    }
-    if(back){
-        float d=da*a;
-        atomicAdd(dp+id,d*f);
-        atomicAdd(dp+id+1,d*g);
-        atomicAdd(dp+id+2,-.5f*d*u*u);
-        atomicAdd(dp+id+3,-d*u*v);
-        atomicAdd(dp+id+4,-.5f*d*v*v);
-        atomicAdd(dp+id+5,d/s[5]);
-    }
-    T*=1-a;
- }
- if(!back)for(int left=0;left<3;left++)image[k+left]=c[left];
-}
-"""
+code = Path(__file__).with_name("raster.cu").read_bytes()
 
 
 def check(n):
@@ -78,6 +43,53 @@ module = P()
 kernel = P()
 check(driver.cuModuleLoadData(ct.byref(module), ptx))
 check(driver.cuModuleGetFunction(ct.byref(kernel), module, b"draw"))
+
+
+bounds = P()
+check(driver.cuModuleGetFunction(ct.byref(bounds), module, b"bounds"))
+
+
+def tile_bounds(params, radius, nx, ny):
+    n = len(params)
+    if not backend.enabled or not n:
+        x, y = params[:, :2].T
+        left = ((x - radius) // 8).int().clamp(0, nx)
+        r = (((x + radius) // 8).int() + 1).clamp(0, nx)
+        t = ((y - radius) // 8).int().clamp(0, ny)
+        b = (((y + radius) // 8).int() + 1).clamp(0, ny)
+        cnt = ((r - left) * (b - t)).long()
+        return left, t, r - left, cnt
+    if not (
+        params.is_cuda
+        and params.device == radius.device
+        and params.device.index == torch.cuda.current_device()
+        and params.shape == (n, 9)
+        and radius.shape == (n,)
+        and params.dtype == radius.dtype == torch.float32
+        and params.is_contiguous()
+    ):
+        raise ValueError("Invalid CUDA tile inputs")
+    radius = radius.contiguous()
+    out = params.new_empty((3, n), dtype=torch.int32)
+    cnt = params.new_empty(n, dtype=torch.int64)
+    args = [Int32(n), Int32(nx), Int32(ny)] + [P(v.data_ptr()) for v in (params, radius, out, cnt)]
+    buf = (P * len(args))(*(ct.addressof(a) for a in args))
+    check(
+        driver.cuLaunchKernel(
+            bounds,
+            (n + 255) // 256,
+            1,
+            1,
+            256,
+            1,
+            1,
+            0,
+            P(torch.cuda.current_stream().cuda_stream),
+            buf,
+            None,
+        )
+    )
+    return (*out.unbind(), cnt)
 
 
 def launch(offset, ids, params, image, gradient=None, dp=None):
@@ -114,15 +126,10 @@ class Draw(torch.autograd.Function):
             and params.shape[1] == 9
         )
         nx, ny = (w + 7) // 8, (h + 7) // 8
-        x, y = params[:, :2].T
-        left = ((x - radius) // 8).int().clamp(0, nx)
-        r = (((x + radius) // 8).int() + 1).clamp(0, nx)
-        t = ((y - radius) // 8).int().clamp(0, ny)
-        b = (((y + radius) // 8).int() + 1).clamp(0, ny)
-        cnt = ((r - left) * (b - t)).long()
+        left, t, widths, cnt = tile_bounds(params, radius, nx, ny)
         idx = torch.repeat_interleave(cnt)
         pos = torch.arange(len(idx), device="cuda") - (cnt.cumsum(0) - cnt)[idx]
-        width = (r - left)[idx]
+        width = widths[idx]
         tile = left[idx] + pos % width + (t[idx] + pos // width) * nx
         key = (tile.long() << 32) + depth.contiguous().view(torch.int32)[idx].long()
         order = torch.argsort(key)

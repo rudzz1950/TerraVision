@@ -1,5 +1,7 @@
 import numpy as np
 
+from .. import backend
+
 
 def project(i, mask, scene, samples, times=None, minimum=0.15):
     """Return two agreeing observed donor indices and projected depth per occluded pixel."""
@@ -19,6 +21,11 @@ def project(i, mask, scene, samples, times=None, minimum=0.15):
             continue
         pts, pixel = samples(j)
         q = (pts @ R.T + t) @ scene.K.astype("f").T
+        if backend.cpu is not None:
+            backend.cpu.raster(
+                q, pixel, mask, depth[time].reshape(H, W), origin[time].reshape(H, W), j * H * W
+            )
+            continue
         z = q[:, 2]
         keep = np.flatnonzero(
             (z > 0.1) & (q[:, 0] >= 0) & (q[:, 0] < W * z) & (q[:, 1] >= 0) & (q[:, 1] < H * z)

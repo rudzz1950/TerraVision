@@ -47,3 +47,5 @@ outputs/
 Thumbs.db
 .vscode/
 .idea/
+*.pyd
+*.so

@@ -20,6 +20,8 @@ dependencies = [
 [project.optional-dependencies]
 mapping = ["mujoco>=3.3", "usd-core>=25"]
 segmentation = ["transformers>=4.45", "safetensors", "pillow"]
+native = ["pybind11>=2.13", "cmake>=3.20", "ninja"]
+denoise = ["open3d>=0.18"]
 dev = ["pytest>=8", "ruff>=0.9"]
 
 [project.scripts]
@@ -35,3 +37,6 @@ pythonpath = ["src"]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.setuptools.package-data]
+"drone3d.gaussians" = ["*.cu"]

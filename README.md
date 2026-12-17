@@ -80,3 +80,24 @@ ruff format --check src tests
 ```
 
 LitePT inference adapts work from [MALiBU3D](https://github.com/LouisGeist/MALiBU3D). It requires a compatible checkpoint and the Pointcept serialization utilities on PYTHONPATH. Video validation used footage from [Sathvik DN, Indian traffic sign videos](https://data.mendeley.com/datasets/yj5gyjjwrs/1) (2022, CC BY 4.0). No footage is distributed here.
+## Optional C++20 and CUDA acceleration
+
+For local development, install a C++20 compiler (tested with MinGW-w64 GCC on Windows), then build the pybind11 module from the repository root. Use the same Python environment for installation and execution.
+
+```sh
+python -m pip install -e ".[dev,native]"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix src
+python -c "from drone3d.backend import cpu; print(cpu); assert cpu is not None"
+python -m pytest -q
+python benchmarks/compare.py
+```
+
+The extension in `native/kernels.cpp` selects the best depth plane, rasterizes background donors and counts geometrically consistent views. The CLI uses it automatically when installed. Rebuild after changing C++ code or Python versions. A standard Python wheel uses the NumPy implementation. Install `.[denoise]` for Open3D statistical filtering.
+
+The CUDA source in `src/drone3d/gaussians/raster.cu` ships with the Python package. PyTorch's NVRTC compiles it at runtime on supported Windows systems. It computes screen tile bounds and performs forward and backward alpha compositing. PyTorch handles sorting and optimizer updates.
+
+Use `python benchmarks/compare.py --cuda` to include GPU tile bounds. The benchmark checks exact output equality and reports median time over 15 warmed iterations. Memory figures are peak traced CPU allocations or additional PyTorch CUDA allocations, excluding preallocated inputs. These are individual operations, not full pipeline timings.
+
+To compare with the reference implementation, set the environment variable `DRONE3D_NATIVE=0` before launching Python. This selects NumPy and the original PyTorch tile calculation. The renderer still needs CUDA.

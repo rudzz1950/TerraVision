@@ -6,6 +6,8 @@ import pycolmap as pc
 import trimesh
 from scipy.spatial.transform import Rotation
 
+from .. import backend
+
 
 def reconstruct(folder, out, baseline, size):
     names = sorted(
@@ -71,6 +73,15 @@ def reconstruct(folder, out, baseline, size):
     dense(views, np.array([p.xyz for p in m.points3D.values()]), out)
 
 
+def update_plane(costs, best, depth, plane):
+    if backend.cpu is not None and len(costs) == 3:
+        backend.cpu.sweep(*costs, best, depth, plane)
+        return
+    cost = np.sort(np.stack(costs), axis=0)[:2].mean(axis=0)
+    mask = cost < best
+    depth[mask], best[mask] = plane, cost[mask]
+
+
 def dense(views, points, out):
     # Sweep fronto-parallel planes in inverse depth. Compare local grayscale patches.
     imgs = [cv2.imread(str(out / "scene/images" / v["name"])) for v in views]
@@ -116,9 +127,7 @@ def dense(views, points, out):
                 err = cv2.absdiff(warp, g)
                 err[warp == 0] = 255
                 costs.append(cv2.blur(err, (7, 7)))
-            cost = np.sort(np.stack(costs), axis=0)[:2].mean(axis=0)
-            mask = cost < best
-            depth[mask], best[mask] = 1 / d, cost[mask]
+            update_plane(costs, best, depth, 1 / d)
         f = g.astype("f")
         depth[(best > 28) | (cv2.blur(f * f, (7, 7)) - cv2.blur(f, (7, 7)) ** 2 < 16)] = 0
         np.save(out / "depth" / (views[i]["name"] + ".npy"), depth)
